@@ -1,9 +1,9 @@
-// RustCord voice: a Discord voice client adapted from Serein
+// WaleedCord voice: a Discord voice client adapted from Serein
 // (https://github.com/ViceVerse-cz/Serein, commit a0e72cc, `crates/discord-voice` and the
 // call glue in `apps/desktop/src/voice.rs`, `screen.rs`, `watch.rs`).
-// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; RustCord's
+// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; WaleedCord's
 // modifications are under the same terms. See crates/voice/NOTICE.md.
-//! Discord voice and Go Live for RustCord.
+//! Discord voice and Go Live for WaleedCord.
 //!
 //! The main gateway (opcode 4, `VOICE_STATE_UPDATE`, `VOICE_SERVER_UPDATE`, and for Go Live
 //! opcodes 18/19/20 with `STREAM_CREATE`/`STREAM_SERVER_UPDATE`/`STREAM_DELETE`) stays with the
@@ -371,7 +371,7 @@ impl VoiceHandle {
         rt.spawn(async move {
             let result = match url {
                 Ok(url) if media_shared.failure.get().is_none() => {
-                    timer::isolated("rustcord-voice", move || async move {
+                    timer::isolated("waleedcord-voice", move || async move {
                         let connected = std::cell::Cell::new(false);
                         // Stop promptly even while connecting or resuming.
                         let mut stop = control_receive.clone();
@@ -914,8 +914,8 @@ impl Drop for WatchHandle {
 impl VoiceHandle {
     /// Go Live: capture `source`, encode H.264 (Media Foundation hardware encoder, OpenH264
     /// fallback) and send it on a second voice connection that shares this call's DAVE
-    /// identity. `with_audio` also sends what this computer plays, except RustCord itself
-    /// (process loopback: Windows build 20348+ leaves out RustCord's process tree, Windows 10
+    /// identity. `with_audio` also sends what this computer plays, except WaleedCord itself
+    /// (process loopback: Windows build 20348+ leaves out WaleedCord's process tree, Windows 10
     /// from version 2004 captures every other application and mixes them; on older Windows
     /// the share continues without audio). `wake` is called (from any thread) when a new preview frame
     /// is ready. Returns at once; failures arrive as `StreamEvent::Disconnected`.
@@ -971,7 +971,7 @@ impl VoiceHandle {
                     token: Zeroizing::new(cfg.token),
                 };
                 let emitter = events.clone();
-                timer::isolated("rustcord-stream", move || async move {
+                timer::isolated("waleedcord-stream", move || async move {
                     let connected = AtomicBool::new(false);
                     stream::run_stream(
                         credentials,
@@ -1056,7 +1056,7 @@ impl VoiceHandle {
                     token: Zeroizing::new(cfg.token),
                 };
                 let emitter = events.clone();
-                timer::isolated("rustcord-watch", move || async move {
+                timer::isolated("waleedcord-watch", move || async move {
                     let connected = AtomicBool::new(false);
                     stream::run_stream(
                         credentials,

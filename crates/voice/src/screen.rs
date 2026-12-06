@@ -1,11 +1,11 @@
 // Adapted from Serein (https://github.com/ViceVerse-cz/Serein) at commit a0e72cc,
 // files `crates/discord-voice/src/screen.rs` and `crates/client-core/src/screen.rs`
 // (`Settings`).
-// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; RustCord's
+// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; WaleedCord's
 // modifications are under the same terms. See crates/voice/NOTICE.md.
 //
-// RustCord changes: Windows only (macOS/Linux capture removed; other platforms report that
-// sharing is unsupported); RustCord's quality presets and Discord-like bitrates; a
+// WaleedCord changes: Windows only (macOS/Linux capture removed; other platforms report that
+// sharing is unsupported); WaleedCord's quality presets and Discord-like bitrates; a
 // downscaled (1280 wide), demand-driven preview instead of a full-size one; raw frame
 // buffers recycled between capture and encoder; 5 s keyframe interval; statistics.
 // Pacing, keyframe handling, bitrate adaptation and the encoder fallback follow Serein.
@@ -55,7 +55,7 @@ pub(crate) const MAX_SHARE_HEIGHT: u32 = 2160;
 pub(crate) enum SourceId {
     Display(u64),
     Window(u64),
-    /// RustCord: a webcam (see `screen/camera_windows.rs`).
+    /// WaleedCord: a webcam (see `screen/camera_windows.rs`).
     Camera(u64),
 }
 impl SourceId {
@@ -241,7 +241,7 @@ pub(crate) fn thumbnail(id: SourceId, max_width: usize) -> Option<(usize, usize,
     {
         // A fresh thread gives WinRT its own apartment whatever the caller's thread uses.
         let frame = std::thread::Builder::new()
-            .name("rustcord-thumbnail".into())
+            .name("waleedcord-thumbnail".into())
             .spawn(move || capture::thumbnail(id))
             .ok()?
             .join()
@@ -314,7 +314,7 @@ impl Worker {
         };
         let worker_failure = failure.clone();
         std::thread::Builder::new()
-            .name("rustcord-screen".into())
+            .name("waleedcord-screen".into())
             .spawn(move || {
                 // The MFT event poll and capture pacing sleep 1 ms at a time.
                 let _resolution = crate::timer::Resolution::acquire();

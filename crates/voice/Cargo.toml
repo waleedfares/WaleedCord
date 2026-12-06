@@ -1,4 +1,4 @@
-# Discord voice and Go Live client for RustCord, adapted from Serein's `discord-voice`
+# Discord voice and Go Live client for WaleedCord, adapted from Serein's `discord-voice`
 # crate (https://github.com/ViceVerse-cz/Serein, MIT OR Apache-2.0). See NOTICE.md.
 #
 # A member of the root workspace: it shares the root Cargo.lock and the root's
@@ -8,7 +8,7 @@ name = "voice"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-description = "Discord voice and Go Live (gateway v8, UDP/RTP, RTCP, DAVE E2EE, Opus, H.264) for RustCord, adapted from Serein"
+description = "Discord voice and Go Live (gateway v8, UDP/RTP, RTCP, DAVE E2EE, Opus, H.264) for WaleedCord, adapted from Serein"
 publish = false
 
 # Versions follow Serein's exact pins (its Cargo.toml / Cargo.lock at a0e72cc).
@@ -24,7 +24,7 @@ serde_json = "1"
 zeroize = "1.8"
 url = "2"
 getrandom = "0.4"
-# RustCord: audio device failures and recoveries go to the app's log (rustcord.log).
+# WaleedCord: audio device failures and recoveries go to the app's log (waleedcord.log).
 log = "0.4"
 # Upstream DAVE/MLS trace statements can contain key material: compile all of it out.
 tracing = { version = "0.1", default-features = false, features = ["max_level_off", "release_max_level_off"] }

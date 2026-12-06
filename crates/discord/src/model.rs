@@ -94,7 +94,7 @@ pub mod channel_kind {
         matches!(k, GUILD_FORUM | GUILD_MEDIA)
     }
     /// Kinds Discord's channel list shows (Guild Space, lobbies and kinds
-    /// newer than RustCord are left out, as Discord leaves out what it
+    /// newer than WaleedCord are left out, as Discord leaves out what it
     /// doesn't know).
     pub fn is_listed(k: u8) -> bool {
         matches!(
@@ -105,7 +105,7 @@ pub mod channel_kind {
     pub fn is_voice(k: u8) -> bool {
         matches!(k, GUILD_VOICE | GUILD_STAGE_VOICE)
     }
-    /// Channels whose message history RustCord can show.
+    /// Channels whose message history WaleedCord can show.
     pub fn is_text(k: u8) -> bool {
         matches!(k, GUILD_TEXT | DM | GROUP_DM | GUILD_ANNOUNCEMENT) || is_thread(k)
     }

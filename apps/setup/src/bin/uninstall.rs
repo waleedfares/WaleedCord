@@ -1,10 +1,10 @@
-//! rustcord-uninstall.exe: removes what the installer put in place (the
+//! waleedcord-uninstall.exe: removes what the installer put in place (the
 //! program's files, the shortcuts and the Installed apps entry), closing
-//! RustCord first if it is open. Settings and the saved login are left alone
+//! WaleedCord first if it is open. Settings and the saved login are left alone
 //! unless the user ticks the box (or a script passes `--delete-data`); then
 //! every saved account is also logged out at Discord, so no token outlives it.
 //!
-//!   rustcord-uninstall.exe /S [--delete-data]
+//!   waleedcord-uninstall.exe /S [--delete-data]
 //!
 //! A program can't delete the folder it runs from, so the copy in the install
 //! folder hands over to a copy of itself in %TEMP%, which does the removing.
@@ -15,7 +15,7 @@ fn main() {}
 
 #[cfg(windows)]
 fn main() {
-    use rustcord_setup::*;
+    use waleedcord_setup::*;
     const REMOVE: i32 = 100;
     system_dlls_only();
     let opts = Options::from_args();
@@ -27,7 +27,7 @@ fn main() {
         let Some(dir) = me.parent().map(|p| p.to_path_buf()) else { std::process::exit(1) };
         let mut delete_data = opts.delete_data;
         if !opts.silent {
-            let running = if running_from(&dir).is_empty() { "" } else { "\n\nRustCord is open: it is closed first." };
+            let running = if running_from(&dir).is_empty() { "" } else { "\n\nWaleedCord is open: it is closed first." };
             let page = Page::new(Icon::App, format!("Remove {APP}?"), format!("This removes {APP} and its shortcuts from this computer.{running}"))
                 .button(REMOVE, "Remove")
                 .button(CANCEL, "Cancel")
@@ -39,11 +39,11 @@ fn main() {
             delete_data = ticked;
         }
         // Deleting the saved login also ends those sessions at Discord, while
-        // RustCord is still here to do it: a token left anywhere stops working.
+        // WaleedCord is still here to do it: a token left anywhere stops working.
         if delete_data {
             log_out_everywhere(&dir);
         }
-        let temp = std::env::temp_dir().join(format!("rustcord-uninstall-{}.exe", std::process::id()));
+        let temp = std::env::temp_dir().join(format!("waleedcord-uninstall-{}.exe", std::process::id()));
         if let Err(e) = std::fs::copy(&me, &temp) {
             if !opts.silent {
                 error(&format!("{APP} wasn't removed"), &format!("Couldn't start removing it: {e}"));
@@ -64,7 +64,7 @@ fn main() {
         std::process::exit(if cmd.spawn().is_ok() { 0 } else { 1 });
     };
 
-    // Second stage, from %TEMP%: only ever touch a folder that is a RustCord
+    // Second stage, from %TEMP%: only ever touch a folder that is a WaleedCord
     // install (it holds this uninstaller), and in it only the files the
     // installer wrote: anything else that was put there stays.
     if !dir.join(UNINSTALLER).is_file() {

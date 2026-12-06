@@ -1,5 +1,5 @@
 //! Port of Vencord's AlwaysTrust: links to other sites open without the
-//! "Leaving RustCord" prompt. Off unless switched on, since that prompt is
+//! "Leaving WaleedCord" prompt. Off unless switched on, since that prompt is
 //! what shows where a link really goes.
 
 use crate::{Plugin, PluginMeta};
@@ -11,8 +11,8 @@ impl Plugin for AlwaysTrust {
         PluginMeta {
             id: "AlwaysTrust",
             name: "AlwaysTrust",
-            description: "Opens links to other sites without the \"Leaving RustCord\" prompt. That prompt shows where a link really goes, so only switch this on if you don't need that.",
-            authors: &["RustCord", "p4han"],
+            description: "Opens links to other sites without the \"Leaving WaleedCord\" prompt. That prompt shows where a link really goes, so only switch this on if you don't need that.",
+            authors: &["WaleedCord", "p4han"],
             vencord_equivalent: Some("AlwaysTrust"),
             default_enabled: false,
         }

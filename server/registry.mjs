@@ -1,17 +1,17 @@
-// The RustCord user registry: who uses RustCord, since when, and when they
+// The WaleedCord user registry: who uses WaleedCord, since when, and when they
 // were last seen. This file is the whole protocol; `worker.mjs` runs it on
 // Cloudflare (rows in a private D1 database), `dev.mjs` on your own machine.
 //
 //   POST /v1/hello   {"key": "<64 hex>"}        register (first time) + mark as seen
 //   POST /v1/bye     {"key": "<64 hex>"}        hide that row (the badge setting, off)
-//   POST /v1/lookup  {"keys": ["<64 hex>", …]}  are these RustCord users? (50 at most)
+//   POST /v1/lookup  {"keys": ["<64 hex>", …]}  are these WaleedCord users? (50 at most)
 //
 // Requests are sent with content-type: application/json (anything else gets
 // 415). Every answer is {"now": <unix s>, "users": {"<key>": [joined, seen]}} with
 // only the keys that were asked about (hello: your own). There is no way to
 // list the rows: you can only ask about a user whose ID you already have.
 //
-// A key is the SHA-256 of "rustcord-user:<Discord user ID>", made by the
+// A key is the SHA-256 of "waleedcord-user:<Discord user ID>", made by the
 // client: the service never sees an ID. The join date is this service's own
 // clock at the first hello, so a client can't claim an older one.
 

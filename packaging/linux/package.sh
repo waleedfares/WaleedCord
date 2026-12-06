@@ -1,18 +1,18 @@
 #!/bin/sh
-# Packs a release build into dist/RustCord-<version>-linux-x86_64.tar.gz with
+# Packs a release build into dist/WaleedCord-<version>-linux-x86_64.tar.gz with
 # its .sha256. Run from the repository root after
-# `cargo build --release -p rustcord`.
+# `cargo build --release -p waleedcord`.
 set -eu
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-name="RustCord-$version-linux-x86_64"
+name="WaleedCord-$version-linux-x86_64"
 stage="dist/$name"
 
 rm -rf "$stage"
 mkdir -p "$stage"
-install -m 755 target/release/rustcord "$stage/rustcord"
-install -m 644 apps/rustcord/assets/icon-256.png "$stage/rustcord.png"
-install -m 644 packaging/linux/rustcord.desktop "$stage/rustcord.desktop"
+install -m 755 target/release/waleedcord "$stage/waleedcord"
+install -m 644 apps/waleedcord/assets/icon-256.png "$stage/waleedcord.png"
+install -m 644 packaging/linux/waleedcord.desktop "$stage/waleedcord.desktop"
 install -m 755 packaging/linux/install.sh "$stage/install.sh"
 install -m 644 LICENSE "$stage/LICENSE"
 install -m 644 THIRD_PARTY_NOTICES.md "$stage/THIRD_PARTY_NOTICES.md"

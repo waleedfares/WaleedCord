@@ -1,24 +1,24 @@
 [package]
-name = "rustcord-setup"
-description = "RustCord's Windows installer and uninstaller"
+name = "waleedcord-setup"
+description = "WaleedCord's Windows installer and uninstaller"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
-# Three programs: RustCordSetup (carries rustcord.exe and the uninstaller
+# Three programs: WaleedCordSetup (carries waleedcord.exe and the uninstaller
 # inside it, compressed), the small uninstaller it leaves in the install
 # folder, and the build step that does the compressing.
 # Build it all with build-installer.cmd at the repository root.
 [[bin]]
-name = "rustcord-setup"
+name = "waleedcord-setup"
 path = "src/main.rs"
 
 [[bin]]
-name = "rustcord-uninstall"
+name = "waleedcord-uninstall"
 path = "src/bin/uninstall.rs"
 
 [[bin]]
-name = "rustcord-pack"
+name = "waleedcord-pack"
 path = "src/bin/pack.rs"
 
 [dependencies]

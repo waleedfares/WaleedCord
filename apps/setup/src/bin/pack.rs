@@ -1,5 +1,5 @@
-//! rustcord-pack.exe: a build step, not something to ship. It compresses the
-//! release rustcord.exe and the uninstaller (next to itself, in
+//! waleedcord-pack.exe: a build step, not something to ship. It compresses the
+//! release waleedcord.exe and the uninstaller (next to itself, in
 //! target\release) into the .gz files the installer carries; that makes the
 //! installer less than half the size. build-installer.cmd runs it.
 
@@ -7,7 +7,7 @@ use std::io::Write;
 
 fn main() {
     let dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())).expect("can't find the packer's folder");
-    for name in ["rustcord.exe", "rustcord-uninstall.exe"] {
+    for name in ["waleedcord.exe", "waleedcord-uninstall.exe"] {
         let source = dir.join(name);
         let bytes = std::fs::read(&source).unwrap_or_else(|e| panic!("can't read {}: {e}", source.display()));
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());

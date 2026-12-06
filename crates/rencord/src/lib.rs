@@ -1,6 +1,6 @@
 //! # Rencord
 //!
-//! RustCord's built-in client-mod system: a native take on Vencord.
+//! WaleedCord's built-in client-mod system: a native take on Vencord.
 //!
 //! Vencord plugins patch Discord's web bundle and React tree, which a native
 //! client doesn't have. Rencord instead exposes typed hooks at the points
@@ -94,7 +94,7 @@ pub trait Plugin: Send {
         DeleteAction::Remove
     }
 
-    /// RustCord is about to send a typing indicator. Return `false` to suppress it.
+    /// WaleedCord is about to send a typing indicator. Return `false` to suppress it.
     fn typing(&mut self, _cx: &Cx, _channel: Id) -> bool {
         true
     }

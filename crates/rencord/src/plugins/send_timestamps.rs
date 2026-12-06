@@ -2,7 +2,7 @@
 //! message into a Discord timestamp for today, or tomorrow if that time has
 //! already passed.
 //!
-//! Vencord also adds a chat-bar button with a date picker; RustCord has no
+//! Vencord also adds a chat-bar button with a date picker; WaleedCord has no
 //! chat-bar button API yet, so only the text shortcut is ported.
 
 use crate::{Cx, Plugin, PluginMeta, SettingDef};
@@ -88,7 +88,7 @@ impl Plugin for SendTimestamps {
             id: "SendTimestamps",
             name: "SendTimestamps",
             description: "Turns a time like 18:30 in your message into a live Discord timestamp.",
-            authors: &["RustCord", "krppd"],
+            authors: &["WaleedCord", "krppd"],
             vencord_equivalent: Some("SendTimestamps"),
             default_enabled: false,
         }

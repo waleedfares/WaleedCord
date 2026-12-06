@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WaleedCord
+GenericName=Discord Client
+Comment=A lightweight, native Discord client
+Exec=waleedcord
+Icon=waleedcord
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+StartupWMClass=waleedcord

@@ -1,37 +1,37 @@
-//! RustCordSetup.exe: installs RustCord for the current user.
+//! WaleedCordSetup.exe: installs WaleedCord for the current user.
 //!
 //! Double-click it for a window that asks where to install and whether to add
-//! a desktop shortcut, shows its progress, asks whether RustCord should keep
+//! a desktop shortcut, shows its progress, asks whether WaleedCord should keep
 //! itself up to date and offers to start it; or run it from a script:
-//!   RustCordSetup.exe /S [--dir <folder>] [--no-desktop] [--no-launch]
+//!   WaleedCordSetup.exe /S [--dir <folder>] [--no-desktop] [--no-launch]
 //!                        [--auto-update | --no-auto-update]
 //! Running it again over an existing install updates it. The window closes a
-//! running RustCord first; a silent update leaves it open, and the new
-//! version starts the next time RustCord does.
+//! running WaleedCord first; a silent update leaves it open, and the new
+//! version starts the next time WaleedCord does.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("RustCord's installer is for Windows.");
+    eprintln!("WaleedCord's installer is for Windows.");
 }
 
 #[cfg(all(windows, not(has_payload)))]
 fn main() {
-    rustcord_setup::error("This installer has no RustCord inside it", "Build it with build-installer.cmd, which builds RustCord and the uninstaller first and packs them into the installer.");
+    waleedcord_setup::error("This installer has no WaleedCord inside it", "Build it with build-installer.cmd, which builds WaleedCord and the uninstaller first and packs them into the installer.");
     std::process::exit(2);
 }
 
 #[cfg(all(windows, has_payload))]
 mod setup {
-    use rustcord_setup::*;
+    use waleedcord_setup::*;
     use std::io::{Read, Write};
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::{Arc, Mutex};
 
-    /// The programs to install, gzip-compressed by rustcord-pack.
-    const RUSTCORD_GZ: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/rustcord.exe.gz"));
-    const UNINSTALL_GZ: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/rustcord-uninstall.exe.gz"));
+    /// The programs to install, gzip-compressed by waleedcord-pack.
+    const WALEEDCORD_GZ: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/waleedcord.exe.gz"));
+    const UNINSTALL_GZ: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/waleedcord-uninstall.exe.gz"));
 
     /// How large a .gz file's contents are (its last four bytes say).
     fn unpacked_len(gz: &[u8]) -> u64 {
@@ -55,7 +55,7 @@ mod setup {
     /// Unpack `gz` to `path`, moving the job's progress from `from` to `to`.
     /// The file is written next to `path` first and swapped in when complete,
     /// so a failure leaves the installed one as it was. A file that is in use
-    /// (RustCord is running) can't be replaced but can be renamed: it is moved
+    /// (WaleedCord is running) can't be replaced but can be renamed: it is moved
     /// aside as `.old` and cleaned up by a later install.
     fn unpack(gz: &[u8], path: &Path, job: &Job, (from, to): (u32, u32), cancellable: bool) -> Result<(), Failure> {
         let failed = |e: std::io::Error| Failure::Error(format!("Couldn't write {}: {e}", path.display()));
@@ -96,16 +96,16 @@ mod setup {
         result
     }
 
-    fn install(dir: &Path, desktop: bool, close_rustcord: bool, job: &Job) -> Result<(), Failure> {
+    fn install(dir: &Path, desktop: bool, close_waleedcord: bool, job: &Job) -> Result<(), Failure> {
         let updating = dir.join(EXE).exists();
         let result = (|| {
             std::fs::create_dir_all(dir).map_err(|e| Failure::Error(format!("Couldn't create {}: {e}", dir.display())))?;
-            if close_rustcord {
+            if close_waleedcord {
                 // (If it won't close, its file is moved aside instead.)
                 close_running(dir);
             }
             let exe = dir.join(EXE);
-            unpack(RUSTCORD_GZ, &exe, job, (0, 950), true)?;
+            unpack(WALEEDCORD_GZ, &exe, job, (0, 950), true)?;
             unpack(UNINSTALL_GZ, &dir.join(UNINSTALLER), job, (950, 980), false)?;
 
             let start = start_menu_link().ok_or(Failure::Error("Couldn't find the Start menu folder.".into()))?;
@@ -118,8 +118,8 @@ mod setup {
                     let _ = create_shortcut(&link, &exe);
                 }
             }
-            let size_kb = ((unpacked_len(RUSTCORD_GZ) + unpacked_len(UNINSTALL_GZ)) / 1024) as u32;
-            register_uninstaller(dir, size_kb).map_err(|e| Failure::Error(format!("Couldn't add RustCord to Installed apps: {e}")))?;
+            let size_kb = ((unpacked_len(WALEEDCORD_GZ) + unpacked_len(UNINSTALL_GZ)) / 1024) as u32;
+            register_uninstaller(dir, size_kb).map_err(|e| Failure::Error(format!("Couldn't add WaleedCord to Installed apps: {e}")))?;
             refresh_icons();
             job.progress.store(1000, Ordering::Relaxed);
             Ok(())
@@ -155,21 +155,21 @@ mod setup {
         dir: PathBuf,
         updating: bool,
         desktop: bool,
-        /// RustCord updates itself (asked on the last page).
+        /// WaleedCord updates itself (asked on the last page).
         auto_update: bool,
-        /// Offer to start RustCord at the end.
+        /// Offer to start WaleedCord at the end.
         offer_launch: bool,
         stage: Stage,
     }
 
     impl Wizard {
         fn asking(&self) -> Page {
-            let mb = (unpacked_len(RUSTCORD_GZ) + unpacked_len(UNINSTALL_GZ)).div_ceil(1024 * 1024);
+            let mb = (unpacked_len(WALEEDCORD_GZ) + unpacked_len(UNINSTALL_GZ)).div_ceil(1024 * 1024);
             let folder = format!("Folder: {}", self.dir.display());
             let (heading, text, go) = if self.updating {
                 let running = if running_from(&self.dir).is_empty() { "" } else { "
 
-RustCord is open: it is closed first." };
+WaleedCord is open: it is closed first." };
                 let kept = "Your settings and login are kept.";
                 // What is there now decides what this is: an update, the same
                 // version again, or (worth a warning) a step back.
@@ -221,7 +221,7 @@ RustCord is open: it is closed first." };
                 }
                 (Stage::Asking, BROWSE) => {
                     if let Some(mut picked) = pick_folder(ui.hwnd(), &self.dir) {
-                        // RustCord gets a folder of its own, not a place among
+                        // WaleedCord gets a folder of its own, not a place among
                         // other files (unless that is where it already is).
                         let own = picked.file_name().is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(APP));
                         if !own && !picked.join(EXE).exists() {
@@ -290,7 +290,7 @@ RustCord is open: it is closed first." };
         // An update doesn't bring back a desktop shortcut that was deleted.
         let desktop = !opts.no_desktop && (!updating || desktop_link().is_some_and(|l| l.exists()));
         if opts.silent {
-            // (RustCord's own updates come this way: what was chosen before is kept.)
+            // (WaleedCord's own updates come this way: what was chosen before is kept.)
             let installed = install(&dir, desktop, false, &Job::default());
             if let (Ok(()), Some(on)) = (&installed, opts.auto_update) {
                 let _ = set_auto_update(on);
@@ -303,7 +303,7 @@ RustCord is open: it is closed first." };
         let (button, _) = run(first, &mut wizard);
         match wizard.stage {
             Stage::Done => {
-                // Saved before RustCord starts: it reads this as it opens.
+                // Saved before WaleedCord starts: it reads this as it opens.
                 let _ = set_auto_update(wizard.auto_update);
                 if button == LAUNCH {
                     let _ = std::process::Command::new(wizard.dir.join(EXE)).current_dir(&wizard.dir).spawn();

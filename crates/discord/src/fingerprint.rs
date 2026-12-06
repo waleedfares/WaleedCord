@@ -5,7 +5,7 @@
 //!
 //! Discord's anti-spam classifies user sessions by their client fingerprint. A
 //! custom user agent with no super-properties reads as an automated tool and can
-//! get the account restricted, so RustCord presents the same browser-shaped
+//! get the account restricted, so WaleedCord presents the same browser-shaped
 //! identity as Discord's web client, consistently on every transport. Nothing
 //! here carries account data, and of the PC only what a browser tells every
 //! site: its language and time zone (see below).
@@ -16,7 +16,7 @@
 //! (the analytics `client_heartbeat_session_id`, and `client_app_state`:
 //! whether the window is focused) are deliberately not imitated, and the
 //! connection itself (TLS and HTTP/2 as Windows makes them, not as Chrome
-//! does) is RustCord's own, so Discord can tell RustCord from its own client
+//! does) is WaleedCord's own, so Discord can tell WaleedCord from its own client
 //! if it looks. Keep it that way: the values below are read from the live
 //! web client, never invented.
 //!
@@ -48,7 +48,7 @@ const SAFARI_VERSION: &str = "18.5";
 /// looked up (the stable web client's on 2026-12-04).
 pub const CLIENT_BUILD_NUMBER: u64 = 686_755;
 /// What IDENTIFY says this client can read (`capabilities`), as the web
-/// client sends it (2026-11-27). What each bit asks for, and what RustCord
+/// client sends it (2026-11-27). What each bit asks for, and what WaleedCord
 /// does with it, is listed in [`crate::gateway`].
 pub const CAPABILITIES: u64 = 1_767_421;
 /// `X-Debug-Options`: the web client's developer options that are on, and
@@ -337,7 +337,7 @@ mod tests {
         // The header is the same object, base64.
         let decoded: serde_json::Value = serde_json::from_slice(&STANDARD.decode(super_properties()).unwrap()).unwrap();
         assert_eq!(decoded, p);
-        // Integrity fields are the web client's to send, not RustCord's to make up.
+        // Integrity fields are the web client's to send, not WaleedCord's to make up.
         for forged in ["has_client_mods", "launch_signature", "client_launch_id"] {
             assert!(p.get(forged).is_none(), "{forged}");
         }

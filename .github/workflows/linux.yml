@@ -1,4 +1,4 @@
-# Builds RustCord for Linux on GitHub's machines. Every push gets a download
+# Builds WaleedCord for Linux on GitHub's machines. Every push gets a download
 # under the run's "Artifacts"; a published release also gets the .tar.gz
 # attached next to the Windows installer.
 name: Linux build
@@ -40,8 +40,8 @@ jobs:
         # The badge registry's address comes from a repository secret, like
         # registry-url.local on Windows; without it the build has no registry.
         env:
-          RUSTCORD_REGISTRY_URL: ${{ secrets.RUSTCORD_REGISTRY_URL }}
-        run: cargo build --locked --release -p rustcord
+          WALEEDCORD_REGISTRY_URL: ${{ secrets.WALEEDCORD_REGISTRY_URL }}
+        run: cargo build --locked --release -p waleedcord
 
       - name: Package
         run: sh packaging/linux/package.sh
@@ -53,17 +53,17 @@ jobs:
         continue-on-error: true
         run: |
           sudo apt-get install -y --no-install-recommends xvfb libxkbcommon-x11-0 libgl1-mesa-dri libglx-mesa0 libegl-mesa0
-          sh packaging/linux/memory-check.sh target/release/rustcord 75
+          sh packaging/linux/memory-check.sh target/release/waleedcord 75
 
       - uses: actions/upload-artifact@v7
         with:
-          name: rustcord-linux-x86_64
+          name: waleedcord-linux-x86_64
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
 
       - name: Test
-        run: cargo test --locked -p discord -p rencord -p voice -p rustcord
+        run: cargo test --locked -p discord -p rencord -p voice -p waleedcord
 
   release:
     # The only job that may write to the repository: it attaches what `build`
@@ -78,7 +78,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: rustcord-linux-x86_64
+          name: waleedcord-linux-x86_64
           path: dist
 
       - name: Attach to the release
