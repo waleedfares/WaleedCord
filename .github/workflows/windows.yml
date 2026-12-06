@@ -51,11 +51,15 @@ jobs:
 
   release:
     needs: build
-    if: ${{ !cancelled() && github.event_name == 'release' }}
+    if: ${{ !cancelled() && (github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v8
         with:
           name: waleedcord-windows-x86_64
@@ -65,5 +69,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" dist/*.exe dist/*.sha256 --clobber
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$EVENT_TAG" ]; then
+            TAG="$EVENT_TAG"
+          else
+            VER=$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+            TAG="v$VER"
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target main --title "WaleedCord $TAG" --notes "Automated WaleedCord Windows build."
+          fi
+          gh release upload "$TAG" dist/*.exe dist/*.sha256 --clobber
