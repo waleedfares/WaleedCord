@@ -4,12 +4,20 @@
 //! While Push to Talk is on, a small thread looks at the key every 8 ms and
 //! tells the voice engine whether to send; with it off the thread sleeps.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Once;
 
 /// The Push-to-Talk key (a Windows virtual-key code); 0 = voice activity.
 static PTT_KEY: AtomicU32 = AtomicU32::new(0);
 static WATCHER: Once = Once::new();
+
+/// Custom global Toggle Mute / Toggle Deafen keys (Windows virtual-key codes; 0 = unset).
+static MUTE_KEY: AtomicU32 = AtomicU32::new(0);
+static DEAF_KEY: AtomicU32 = AtomicU32::new(0);
+static MUTE_TRIGGERED: AtomicBool = AtomicBool::new(false);
+static DEAF_TRIGGERED: AtomicBool = AtomicBool::new(false);
+static RECORDING: AtomicBool = AtomicBool::new(false);
+static VOICE_WATCHER: Once = Once::new();
 
 /// How long you keep sending after letting go (Discord's default release delay).
 const RELEASE_MS: u64 = 20;
@@ -140,4 +148,64 @@ pub fn set_push_to_talk(key: Option<u32>) {
             }
         });
     });
+}
+
+/// Pause global voice-action hotkeys while the user is recording a new keybind.
+pub fn set_recording(recording: bool) {
+    RECORDING.store(recording, Ordering::Release);
+}
+
+/// Update the system-wide Toggle Mute / Toggle Deafen keys and start the
+/// watcher thread if either is set.
+pub fn set_voice_keys(mute_vk: u32, deaf_vk: u32, ctx: &eframe::egui::Context) {
+    MUTE_KEY.store(mute_vk, Ordering::Release);
+    DEAF_KEY.store(deaf_vk, Ordering::Release);
+    if mute_vk == 0 && deaf_vk == 0 {
+        return;
+    }
+    let ctx = ctx.clone();
+    VOICE_WATCHER.call_once(|| {
+        let _ = std::thread::Builder::new().name("waleedcord-hotkeys".into()).spawn(move || {
+            let mut was_mute = false;
+            let mut was_deaf = false;
+            loop {
+                let m = MUTE_KEY.load(Ordering::Acquire);
+                let d = DEAF_KEY.load(Ordering::Acquire);
+                if m == 0 && d == 0 {
+                    was_mute = false;
+                    was_deaf = false;
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                    continue;
+                }
+                if RECORDING.load(Ordering::Acquire) {
+                    was_mute = m != 0 && pressed(m);
+                    was_deaf = d != 0 && pressed(d);
+                    std::thread::sleep(std::time::Duration::from_millis(16));
+                    continue;
+                }
+                let now_mute = m != 0 && pressed(m);
+                let now_deaf = d != 0 && pressed(d);
+                let mut wake = false;
+                if now_mute && !was_mute {
+                    MUTE_TRIGGERED.store(true, Ordering::Release);
+                    wake = true;
+                }
+                if now_deaf && !was_deaf {
+                    DEAF_TRIGGERED.store(true, Ordering::Release);
+                    wake = true;
+                }
+                was_mute = now_mute;
+                was_deaf = now_deaf;
+                if wake {
+                    ctx.request_repaint();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(16));
+            }
+        });
+    });
+}
+
+/// Consume any pending `(toggle_mute, toggle_deafen)` hotkey presses.
+pub fn take_voice_actions() -> (bool, bool) {
+    (MUTE_TRIGGERED.swap(false, Ordering::AcqRel), DEAF_TRIGGERED.swap(false, Ordering::AcqRel))
 }

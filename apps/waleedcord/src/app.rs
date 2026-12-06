@@ -54,6 +54,7 @@ pub enum SettingsTab {
     GiftInventory,
     Billing,
     VoiceVideo,
+    Keybinds,
     Appearance,
     Accessibility,
     System,
@@ -4144,6 +4145,17 @@ impl eframe::App for WaleedCord {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         let frame_start = Instant::now();
         crate::emoji::pump_text_emoji(ctx);
+        if !self.settings_open || !matches!(self.settings_tab, SettingsTab::Keybinds | SettingsTab::System) {
+            crate::hotkey::set_recording(false);
+        }
+        crate::hotkey::set_voice_keys(self.prefs.mute_key, self.prefs.deaf_key, ctx);
+        let (mute_hotkey, deaf_hotkey) = crate::hotkey::take_voice_actions();
+        if mute_hotkey {
+            self.toggle_self_mute();
+        }
+        if deaf_hotkey {
+            self.toggle_self_deaf();
+        }
         if !self.corners_rounded {
             self.corners_rounded = true;
             use wry::raw_window_handle::{HasWindowHandle, RawWindowHandle};

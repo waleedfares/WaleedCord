@@ -1,0 +1,69 @@
+# Builds WaleedCord for Windows on GitHub's machines. Every push gets a download
+# under the run's "Artifacts"; a published release also gets the standalone .exe
+# and the Windows installer attached to the GitHub Release.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build installer and app
+        env:
+          WALEEDCORD_REGISTRY_URL: ${{ secrets.WALEEDCORD_REGISTRY_URL }}
+        shell: cmd
+        run: build-installer.cmd
+
+      - name: Copy standalone exe
+        shell: pwsh
+        run: |
+          Copy-Item target\release\waleedcord.exe dist\waleedcord-windows-x86_64.exe
+          $h = (Get-FileHash -Algorithm SHA256 dist\waleedcord-windows-x86_64.exe).Hash.ToLower()
+          Set-Content -Encoding ascii dist\waleedcord-windows-x86_64.exe.sha256 "$h  waleedcord-windows-x86_64.exe"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: waleedcord-windows-x86_64
+          path: |
+            dist/*.exe
+            dist/*.sha256
+
+      - name: Test
+        run: cargo test --locked -p discord -p rencord -p voice -p waleedcord
+
+  release:
+    needs: build
+    if: ${{ !cancelled() && github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: waleedcord-windows-x86_64
+          path: dist
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.exe dist/*.sha256 --clobber

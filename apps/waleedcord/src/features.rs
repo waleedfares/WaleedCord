@@ -496,6 +496,9 @@ pub struct LocalPrefs {
     pub experiments: Experiments,
     /// Sites whose links open without "Leaving WaleedCord" (their subdomains too).
     pub trusted_domains: Vec<String>,
+    /// Custom global keybinds (Windows virtual-key codes; 0 = unset).
+    pub mute_key: u32,
+    pub deaf_key: u32,
 }
 
 /// Settings → Experimental: WaleedCord features still being tried out.
@@ -588,6 +591,8 @@ impl Default for LocalPrefs {
             animate_stickers: 0,
             experiments: Experiments::default(),
             trusted_domains: Vec::new(),
+            mute_key: 0,
+            deaf_key: 0,
         }
     }
 }

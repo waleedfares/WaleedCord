@@ -284,6 +284,60 @@ fn row_text(ui: &mut Ui, t: &Theme, title: &str, desc: &str, width: f32, dim: bo
     });
 }
 
+/// A settings row that records a global keybind (returns `true` while recording).
+fn keybind_row(ui: &mut Ui, t: &Theme, id_salt: &str, title: &str, desc: &str, key: &mut u32) -> bool {
+    let rec_id = egui::Id::new(id_salt);
+    let mut recording = ui.data(|d| d.get_temp::<bool>(rec_id).unwrap_or(false));
+    ui.horizontal_top(|ui| {
+        let w = (ui.available_width() - 280.0).max(160.0);
+        if desc.is_empty() {
+            ui.vertical(|ui| {
+                ui.set_width(w);
+                ui.add_space(10.0);
+                ui.label(RichText::new(title).font(crate::style::medium(16.0)).color(t.header_primary));
+            });
+        } else {
+            row_text(ui, t, title, desc, w, false);
+        }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.set_min_height(40.0);
+            if *key != 0 && !recording {
+                if secondary_button(ui, t, "Clear").clicked() {
+                    *key = 0;
+                    recording = false;
+                }
+                ui.add_space(8.0);
+            }
+            let b = if recording {
+                primary_button(ui, t, "Press a key…")
+            } else {
+                secondary_button(ui, t, if *key == 0 { "Record Keybind" } else { "Edit Keybind" })
+            };
+            if b.clicked() {
+                recording = !recording;
+            }
+            ui.add_space(8.0);
+            if *key != 0 {
+                keycap(ui, t, &crate::hotkey::name(*key).to_uppercase());
+            } else {
+                ui.label(RichText::new("No keybind set").size(14.0).color(t.text_muted));
+            }
+        });
+    });
+    if recording {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(30));
+        if ui.input(|i| i.key_pressed(Key::Escape)) {
+            recording = false;
+        } else if let Some(vk) = crate::hotkey::any_pressed().filter(|vk| *vk != 0x1b) {
+            *key = vk;
+            recording = false;
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(rec_id, recording));
+    ui.add_space(12.0);
+    recording
+}
+
 /// Discord's settings row: title, description under it, switch on the right.
 /// Returns the new value when flipped.
 pub(super) fn toggle_row(ui: &mut Ui, t: &Theme, title: &str, desc: &str, on: bool) -> Option<bool> {
@@ -592,6 +646,7 @@ const NAV: &[(&str, &[Page])] = &[
         "Experience",
         &[
             page(SettingsTab::VoiceVideo, "Voice & Video", "voice", &["Voice", "Camera", "Streaming", "Sounds", "Soundboard", "Advanced"]),
+            page(SettingsTab::Keybinds, "Custom Keybinds", "voice", &["Mute & Deafen", "Push to Talk"]),
             page(SettingsTab::Appearance, "Appearance", "appearance", &["Theme", "App Icon", "Messages", "Chat Box", "Typing Effects", "Search", "Streamer Mode"]),
             page(SettingsTab::Accessibility, "Accessibility", "accessibility", &["Text Readability", "Visual Density", "Colour & Contrast", "Reduced Motion", "Audio & Screen Reader"]),
             page(SettingsTab::System, "System", "system", SYSTEM_SECTIONS),
@@ -1000,6 +1055,7 @@ impl WaleedCord {
                             SettingsTab::GiftInventory => self.gifts_tab(ui, &t),
                             SettingsTab::Billing => self.billing_tab(ui, &t),
                             SettingsTab::VoiceVideo => self.voice_tab(ui, &t),
+                            SettingsTab::Keybinds => self.keybinds_tab(ui, &t),
                             SettingsTab::Appearance => self.appearance_tab(ui, &t),
                             SettingsTab::Accessibility => self.accessibility_tab(ui, &t),
                             SettingsTab::System => self.system_tab(ui, &t),
@@ -3179,42 +3235,46 @@ impl WaleedCord {
         note(ui, t, "Your camera is sent end-to-end encrypted, like your voice.");
     }
 
+    /// Custom Keybinds: global Toggle Mute, Toggle Deafen, and Push to Talk.
+    fn keybinds_tab(&mut self, ui: &mut Ui, t: &Theme) {
+        section(ui, t, 0, "Mute & Deafen");
+        note(ui, t, "Assign any key or extra mouse button to toggle Mute or Deafen anywhere on your PC, even while WaleedCord isn't focused.");
+        let mut mute_key = self.prefs.mute_key;
+        let mute_rec = keybind_row(ui, t, "settings_mute_keybind", "Toggle Mute", "Mute or unmute your microphone.", &mut mute_key);
+        if mute_key != self.prefs.mute_key {
+            self.prefs.mute_key = mute_key;
+            self.save_prefs();
+        }
+        let mut deaf_key = self.prefs.deaf_key;
+        let deaf_rec = keybind_row(ui, t, "settings_deaf_keybind", "Toggle Deafen", "Deafen or undeafen call audio and your microphone.", &mut deaf_key);
+        if deaf_key != self.prefs.deaf_key {
+            self.prefs.deaf_key = deaf_key;
+            self.save_prefs();
+        }
+
+        section(ui, t, 1, "Push to Talk");
+        note(ui, t, "Send your microphone only while the Push to Talk shortcut is held (also works in any app).");
+        if let Some(v) = toggle_row(ui, t, "Push to Talk", "Use Push to Talk instead of Voice Activity.", self.voice_ui.prefs.push_to_talk) {
+            self.voice_ui.prefs.push_to_talk = v;
+            self.voice_ui.changed();
+        }
+        let ptt_rec = self.ptt_shortcut_row(ui, t);
+        crate::hotkey::set_recording(mute_rec || deaf_rec || ptt_rec);
+    }
+
     /// The Push-to-Talk shortcut: its key, and a button that records the
     /// next key (or extra mouse button) you press, wherever the pointer is.
-    fn ptt_shortcut_row(&mut self, ui: &mut Ui, t: &Theme) {
-        let rec_id = egui::Id::new("settings_ptt_recording");
-        let recording = ui.data(|d| d.get_temp::<bool>(rec_id).unwrap_or(false));
-        let key = self.voice_ui.prefs.ptt_key;
-        ui.horizontal(|ui| {
-            ui.set_height(40.0);
-            ui.label(RichText::new("Shortcut").font(crate::style::medium(16.0)).color(t.header_primary));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let b = if recording { primary_button(ui, t, "Press a key…") } else { secondary_button(ui, t, if key == 0 { "Record Keybind" } else { "Edit Keybind" }) };
-                if b.clicked() {
-                    ui.data_mut(|d| d.insert_temp(rec_id, !recording));
-                }
-                ui.add_space(8.0);
-                if key != 0 {
-                    keycap(ui, t, &crate::hotkey::name(key).to_uppercase());
-                } else {
-                    ui.label(RichText::new("No keybind set").size(14.0).color(t.text_muted));
-                }
-            });
-        });
-        if recording {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(30));
-            if ui.input(|i| i.key_pressed(Key::Escape)) {
-                ui.data_mut(|d| d.insert_temp(rec_id, false));
-            } else if let Some(vk) = crate::hotkey::any_pressed().filter(|vk| *vk != 0x1b) {
-                self.voice_ui.prefs.ptt_key = vk;
-                self.voice_ui.changed();
-                ui.data_mut(|d| d.insert_temp(rec_id, false));
-            }
+    fn ptt_shortcut_row(&mut self, ui: &mut Ui, t: &Theme) -> bool {
+        let mut key = self.voice_ui.prefs.ptt_key;
+        let recording = keybind_row(ui, t, "settings_ptt_recording", "Shortcut", "", &mut key);
+        if key != self.voice_ui.prefs.ptt_key {
+            self.voice_ui.prefs.ptt_key = key;
+            self.voice_ui.changed();
         }
         if self.voice_ui.prefs.push_to_talk && self.voice_ui.prefs.ptt_key == 0 {
             note(ui, t, "Until a shortcut is set, WaleedCord keeps sending while you speak.");
         }
-        ui.add_space(8.0);
+        recording
     }
 
     /// Voice & Video, like Discord's but only what matters: microphone and
